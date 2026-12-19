@@ -1,9 +1,7 @@
-# Demonstration visibility
+# Content and CV visibility
 
-The default public record method selects visibility=public before props leave Laravel. CV public returns public sections only. Extended adds config/academic/restricted.extended; private adds the extended and private fixture sections. Default Home and other page props do not include restricted datasets.
+Only published records with public visibility are returned to the public directory, homepage, statistics and public CV. A valid Extended credential allows public and extended CV records. A valid Private credential allows all three CV visibility levels. The workspace administrator can enable or disable each credential-protected view.
 
-The DEMO dialog is presentation-only. Query routes can be visited directly and implement no authorization. No confidential information may be stored in these mock datasets. The dashboard role switcher affects controls and transitions only; it is not a security boundary.
+A supplied access code is checked in Laravel, and a successful check stores the credential identifier in the current session. Each restricted CV request checks the identifier, mode, expiration and revocation against the database. Public requests do not receive restricted props. Protected CV and workspace routes use private, no-store response directives.
 
-Approved public records appear in the current workspace preview. Rejected records cannot appear in Approved Records; restricted approved records are omitted from public preview. The original public site configuration is never changed by workspace actions.
-
-Before production add server-side identity, policies, validated projection permissions, credential issuance/expiry/revocation, and audited document access. Never reuse the client code as a credential mechanism.
+Staff can view their own submissions and download their own supporting documents. Administrators can review submissions and their evidence. Evidence files are kept in private storage and are never included in public record projections.

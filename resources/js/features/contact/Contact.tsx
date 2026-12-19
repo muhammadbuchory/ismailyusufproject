@@ -1,21 +1,38 @@
 import { useState } from 'react';
+import { router } from '@inertiajs/react';
 import { Mail, MapPin, ArrowUpRight, CheckCircle } from 'lucide-react';
 import { z } from 'zod';
 import type { AcademicProfile } from '../../types/academic';
 import { PageHeader } from '../../components/shared';
 import { Button } from '../../components/ui/button';
+import ContactCaptcha from './ContactCaptcha';
+
 const schema = z.object({
   name: z.string().trim().min(2, 'Please enter your full name.'),
   email: z.email('Please enter a valid email address.'),
   subject: z.string().trim().min(3, 'Please enter a subject.'),
   message: z.string().trim().min(20, 'Please enter at least 20 characters.'),
   consent: z.literal(true, {
-    error: 'Please acknowledge the demonstration notice.',
+    error: 'Please agree to the use of your contact details.',
   }),
 });
-export default function Contact({ profile }: { profile: AcademicProfile }) {
+export default function Contact({
+  profile,
+  captcha,
+}: {
+  profile: AcademicProfile;
+  captcha?: {
+    required: boolean;
+    siteKey: string | null;
+    question?: string | null;
+  };
+}) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [token, setToken] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -31,8 +48,40 @@ export default function Contact({ profile }: { profile: AcademicProfile }) {
       );
       return;
     }
+    if (captcha?.required && !token) {
+      setErrors({ captcha: 'Please complete the reCAPTCHA verification.' });
+      return;
+    }
     setErrors({});
-    setSent(true);
+    setBusy(true);
+    router.post(
+      '/contact',
+      {
+        ...result.data,
+        captcha: captcha?.question
+          ? String(form.get('challenge') ?? '')
+          : token,
+        website: String(form.get('website') ?? ''),
+      },
+      {
+        preserveScroll: true,
+        onSuccess: (page) => setSent(page.props.contactSent === true),
+        onError: (failure) =>
+          setErrors(
+            Object.fromEntries(
+              Object.entries(failure).map(([key, value]) => [
+                key,
+                String(value),
+              ]),
+            ),
+          ),
+        onFinish: () => {
+          setBusy(false);
+          setToken('');
+          setAttempt((value) => value + 1);
+        },
+      },
+    );
   }
   return (
     <>
@@ -50,39 +99,38 @@ export default function Contact({ profile }: { profile: AcademicProfile }) {
           </h2>
           <p className="muted">
             For research partnerships, academic enquiries, or speaking
-            invitations, use the demonstration form.
+            invitations, use the contact form.
           </p>
           <div className="contact-method">
             <Mail />
             <div>
               <h3>Academic enquiries</h3>
               <span>{profile.email}</span>
-              <small>Reserved example address · not monitored</small>
             </div>
           </div>
           <div className="contact-method">
             <MapPin />
             <div>
-              <h3>Office</h3>
+              <h3>Address</h3>
               <p>{profile.office}</p>
-              <small>Fictional location for this demonstration</small>
             </div>
           </div>
-          <p className="demo-note">
-            No email is sent. Messages and files are never saved.
-          </p>
         </div>
         <div className="contact-form">
           {sent ? (
-            <div role="status" className="success-state">
+            <div
+              role="status"
+              className="success-state"
+              tabIndex={-1}
+              ref={(element) => {
+                element?.focus();
+              }}
+            >
               <CheckCircle size={42} />
               <h2>Thank you for reaching out.</h2>
-              <p>
-                Your demonstration message has been validated. No message was
-                sent or stored.
-              </p>
+              <p>Your message was successfully sent.</p>
               <Button variant="outline" onClick={() => setSent(false)}>
-                Try another message
+                Send another message
               </Button>
             </div>
           ) : (
@@ -128,16 +176,61 @@ export default function Contact({ profile }: { profile: AcademicProfile }) {
                   type="checkbox"
                   aria-describedby="consent-error"
                 />
-                I understand this is a demonstration. No message will be sent.
+                I agree to have my contact details used to respond to this
+                message.
               </label>
               <p id="consent-error" role="alert" className="form-error">
                 {errors.consent}
               </p>
-              <p className="verification-note">
-                Anti-spam verification placeholder · inactive in demo mode
-              </p>
-              <Button type="submit">
-                Submit <ArrowUpRight size={16} />
+              {errors.website && (
+                <p role="alert" className="form-error">
+                  {errors.website}
+                </p>
+              )}
+              <input
+                type="text"
+                name="website"
+                autoComplete="off"
+                tabIndex={-1}
+                hidden
+              />
+              {(captcha?.required || captcha?.question) && (
+                <div className="contact-captcha">
+                  {captcha.siteKey ? (
+                    <ContactCaptcha
+                      siteKey={captcha.siteKey}
+                      onToken={setToken}
+                      attempt={attempt}
+                    />
+                  ) : captcha.question ? (
+                    <label key={captcha.question} className="contact-challenge">
+                      {captcha.question}
+                      <input
+                        name="challenge"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        maxLength={2}
+                        aria-required="true"
+                      />
+                    </label>
+                  ) : (
+                    <p role="alert" className="form-error">
+                      Verification is temporarily unavailable. Please try again
+                      later.
+                    </p>
+                  )}
+                  {errors.captcha && !token && (
+                    <p role="alert" className="form-error">
+                      {errors.captcha}
+                    </p>
+                  )}
+                </div>
+              )}
+              <Button
+                type="submit"
+                disabled={busy || (captcha?.required && !captcha.siteKey)}
+              >
+                {busy ? 'Sending?' : 'Submit'} <ArrowUpRight size={16} />
               </Button>
             </form>
           )}

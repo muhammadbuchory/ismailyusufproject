@@ -1,191 +1,202 @@
-import { useState } from 'react';
-import type { Submission } from '../../types/academic';
+import { useRef } from 'react';
+import type {
+  PortfolioMedia,
+  RecordField,
+  Submission,
+} from '../../types/academic';
+import MediaInput from './MediaInput';
+import NewsEditor from './NewsEditor';
 import { Button } from '../../components/ui/button';
-const fields: Record<string, [string, string, string][]> = {
-  Education: [
-    ['institution', 'Institution', 'text'],
-    ['degree', 'Degree / field of study', 'text'],
-    ['thesis', 'Thesis title', 'text'],
-  ],
-  Research: [
-    ['area', 'Research area', 'text'],
-    ['funding', 'Funding agency', 'text'],
-    ['end', 'Project end date', 'date'],
-  ],
-  Publication: [
-    ['authors', 'Authors', 'text'],
-    ['journal', 'Journal / publisher', 'text'],
-    ['url', 'Publication URL (optional)', 'url'],
-  ],
-  Teaching: [
-    ['code', 'Course code', 'text'],
-    ['credits', 'Credit hours', 'number'],
-    ['level', 'Academic level', 'text'],
-  ],
-  Supervision: [
-    ['level', 'Academic level', 'text'],
-    ['role', 'Supervision role', 'text'],
-    ['area', 'Research area', 'text'],
-  ],
-  'Academic Appointments': [
-    ['institution', 'Institution', 'text'],
-    ['role', 'Appointment title', 'text'],
-    ['start', 'Start date', 'date'],
-  ],
-  Conferences: [
-    ['location', 'Location', 'text'],
-    ['role', 'Participation role', 'text'],
-    ['date', 'Conference date', 'date'],
-  ],
-  Awards: [
-    ['issuer', 'Awarding body', 'text'],
-    ['level', 'Award level', 'text'],
-    ['date', 'Award date', 'date'],
-  ],
-};
+
 export default function SubmissionForm({
   initial,
+  module,
+  catalog,
+  fields,
+  media = [],
+  allowMediaUpload = false,
+  busy,
+  onModule,
   onSave,
   onCancel,
 }: {
   initial?: Submission;
-  onSave: (record: Submission) => void;
+  module: string;
+  catalog: Record<string, { title: string }>;
+  fields: RecordField[];
+  media?: PortfolioMedia[];
+  allowMediaUpload?: boolean;
+  busy: boolean;
+  onModule?: (module: string) => void;
+  onSave: (data: FormData) => void;
   onCancel: () => void;
 }) {
-  const [category, setCategory] = useState(
-    initial && Object.hasOwn(fields, initial.category)
-      ? initial.category
-      : initial?.id.startsWith('research')
-        ? 'Research'
-        : 'Publication',
-  );
-  const [evidence, setEvidence] = useState(initial?.evidence ?? null);
-  const [error, setError] = useState('');
-  function save(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!evidence) {
-      setError(
-        'Select a supporting evidence file. Only the filename and size are retained temporarily.',
-      );
-      return;
-    }
-    const data = new FormData(e.currentTarget);
-    const metadata = Object.fromEntries(
-      fields[category].map(([key]) => [key, String(data.get(key) ?? '')]),
-    );
-    onSave({
-      id: initial?.id ?? 'DRAFT-' + Date.now(),
-      title: String(data.get('title')),
-      category,
-      year: Number(data.get('year')),
-      summary: String(data.get('summary')),
-      status: 'Draft',
-      visibility: data.get('visibility') as Submission['visibility'],
-      evidence,
-      submittedBy: 'Demo Staff',
-      date: new Date().toISOString().slice(0, 10),
-      metadata,
-    });
-  }
+  const article = useRef<HTMLDivElement>(null);
+  const isNews = module === 'news';
+
   return (
-    <form className="submission-form" onSubmit={save}>
-      <div className="form-grid">
-        <label>
-          Academic category
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {Object.keys(fields).map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Academic year
-          <input
-            name="year"
-            type="number"
-            min="1900"
-            max="2100"
-            defaultValue={initial?.year ?? 2026}
-            required
-          />
-        </label>
-        <label className="full-width">
-          Record title
-          <input
-            name="title"
-            defaultValue={initial?.title}
-            required
-            minLength={5}
-          />
-        </label>
-        {fields[category].map(([name, label, type]) => (
-          <label key={category + name}>
-            {label}
+    <form
+      className="submission-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        data.set('module', module);
+        if (isNews) data.set('content', article.current?.innerHTML ?? '');
+        for (const { name: key, type } of fields) {
+          if (type !== 'list') continue;
+          const rows = String(data.get(key) ?? '')
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean);
+          data.delete(key);
+          for (const row of rows) data.append(key + '[]', row);
+        }
+        const input = event.currentTarget.elements.namedItem('evidence');
+        if (input instanceof HTMLInputElement && input.files?.[0]) {
+          data.set('evidence', input.files[0]);
+        } else {
+          data.delete('evidence');
+        }
+        onSave(data);
+      }}
+    >
+      <div className={isNews ? 'news-form-layout' : undefined}>
+        <div className="form-grid">
+          {onModule && !initial && Object.keys(catalog).length > 1 && (
+            <label>
+              Academic module
+              <select
+                value={module}
+                onChange={(event) => onModule(event.target.value)}
+              >
+                {Object.entries(catalog).map(([id, item]) => (
+                  <option key={id} value={id}>
+                    {item.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label>
+            Category
             <input
-              type={type}
-              name={name}
-              defaultValue={initial?.metadata?.[name]}
-              required={name !== 'url'}
-              min={type === 'number' ? 0 : undefined}
+              name="category"
+              required
+              maxLength={100}
+              defaultValue={initial?.category}
             />
           </label>
-        ))}
-        <label className="full-width">
-          Academic summary
-          <textarea
-            name="summary"
-            defaultValue={initial?.summary}
-            rows={4}
-            minLength={20}
-            required
+          <label>
+            Year
+            <input
+              name="year"
+              type="number"
+              min={1900}
+              max={2100}
+              required
+              defaultValue={initial?.year ?? new Date().getFullYear()}
+            />
+          </label>
+          <label className="full-width">
+            Title
+            <input
+              name="title"
+              required
+              minLength={3}
+              maxLength={255}
+              defaultValue={initial?.title}
+            />
+          </label>
+          {!isNews && (
+            <label className="full-width">
+              Summary
+              <textarea
+                name="summary"
+                rows={4}
+                required
+                minLength={10}
+                maxLength={6000}
+                defaultValue={initial?.summary}
+              />
+            </label>
+          )}
+          {fields.map(({ name, label, type }) => {
+            const value = initial?.[name as keyof Submission];
+            const text = Array.isArray(value)
+              ? value.join('\n')
+              : typeof value === 'string' || typeof value === 'number'
+                ? value
+                : '';
+            if (type === 'image' || type === 'video') {
+              return (
+                <MediaInput
+                  key={module + name}
+                  name={name}
+                  label={label}
+                  kind={type}
+                  value={String(text)}
+                  items={media}
+                  allowUpload={allowMediaUpload}
+                />
+              );
+            }
+            return (
+              <label key={module + name}>
+                {label}
+                {type === 'textarea' || type === 'list' ? (
+                  <textarea name={name} rows={3} defaultValue={text} />
+                ) : (
+                  <input
+                    type={type ?? 'text'}
+                    name={name}
+                    defaultValue={text}
+                  />
+                )}
+              </label>
+            );
+          })}
+          <label>
+            Visibility
+            <select
+              name="visibility"
+              defaultValue={initial?.visibility ?? 'public'}
+            >
+              <option value="public">Public</option>
+              <option value="extended">Extended CV</option>
+              <option value="private">Private CV</option>
+            </select>
+          </label>
+          {!isNews && (
+            <label>
+              Supporting evidence
+              <input
+                name="evidence"
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.docx"
+              />
+              <small>
+                {initial?.evidence?.name ??
+                  'Attach a PDF, PNG, JPG, or DOCX (up to 10 MB) before submitting for review.'}
+              </small>
+            </label>
+          )}
+        </div>
+        {isNews && (
+          <NewsEditor
+            editor={article}
+            content={initial?.content}
+            summary={initial?.summary}
           />
-        </label>
-        <label>
-          Visibility
-          <select
-            name="visibility"
-            defaultValue={initial?.visibility ?? 'public'}
-          >
-            <option value="public">Public</option>
-            <option value="extended">Extended demo</option>
-            <option value="private">Private demo</option>
-          </select>
-        </label>
-        <label>
-          Supporting evidence (required)
-          <input
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg,.docx"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              setEvidence(file ? { name: file.name, size: file.size } : null);
-              setError('');
-            }}
-          />
-        </label>
+        )}
       </div>
-      {evidence && (
-        <p className="demo-note">
-          Selected: {evidence.name} · {(evidence.size / 1024).toFixed(1)} KB. No
-          upload occurs.
-        </p>
-      )}
-      <p role="alert" className="form-error">
-        {error}
-      </p>
       <div className="inline-tags">
-        <Button type="submit">Save local draft</Button>
+        <Button type="submit" disabled={busy}>
+          Save draft
+        </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
       </div>
-      <p className="small muted">
-        Drafts are editable until submitted. All changes reset when the page is
-        refreshed.
-      </p>
     </form>
   );
 }

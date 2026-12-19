@@ -1,7 +1,5 @@
-# Future integration
+# Database integration
 
-Implement a database-backed AcademicContentRepository after a separate persistence phase is authorized. Keep its public method contracts and visibility projections. Add Eloquent, migrations, data mapping, and query tests only then. Do not change React components to know about database storage.
+The database-backed portfolio is implemented. See [architecture](architecture.md) for the storage and access model, [deployment](deployment.md) for production setup, and [verification history](implementation-progress.md) for executed checks.
 
-Before real staff workflows, replace workspace state with authenticated endpoints, validated domain submissions, server-enforced roles and state transitions, audit trails, and concurrency handling. Store evidence in a private repository with authorized delivery and retention policies; replace file metadata simulation. Use proper server-side credentials with expiration and revocation before introducing sensitive CVs.
-
-Email, ORCID/publication imports, search indexing, localization and APIs should be independent integrations behind concrete interfaces when required. No speculative services are shipped in this phase.
+External publication imports, a search index and localization can be added when there are concrete integration requirements.

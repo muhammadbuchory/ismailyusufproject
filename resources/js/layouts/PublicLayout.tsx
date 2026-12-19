@@ -1,3 +1,4 @@
+import { SocialLinks } from '../components/SocialLinks';
 import { usePageMotion } from '../hooks/usePageMotion';
 import { BackToTop } from '../components/BackToTop';
 import { Link, usePage } from '@inertiajs/react';
@@ -9,7 +10,6 @@ const groups = [
   {
     label: 'About',
     items: [
-      ['About me', 'about'],
       ['Professional profile', 'profile'],
       ['Education', 'education'],
       ['Academic appointments', 'appointments'],
@@ -50,15 +50,26 @@ export function PublicLayout({
 }) {
   const [mobile, setMobile] = useState(false);
   const { url } = usePage();
+  const activeSection = url.split(/[/?#]/)[1];
   const pageMotionRef = usePageMotion(url);
   return (
     <>
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <div className="utility-bar">
+      <div
+        className={
+          Object.values(profile.socialLinks ?? {}).some(Boolean)
+            ? 'utility-bar utility-bar-with-socials'
+            : 'utility-bar'
+        }
+      >
         <div className="container">
           <span>Innovator, educator, reseacher, technologist</span>
+          <SocialLinks
+            label="Header social profiles"
+            links={profile.socialLinks}
+          />
         </div>
       </div>
       <header className="site-header">
@@ -78,6 +89,7 @@ export function PublicLayout({
             </span>
             <Link
               href="/contact"
+              aria-current={activeSection === 'contact' ? 'page' : undefined}
               className="button button-outline desktop-contact"
             >
               Get in touch <ArrowUpRight size={15} />
@@ -92,29 +104,44 @@ export function PublicLayout({
           </div>
         </div>
         <nav className="container desktop-nav" aria-label="Main navigation">
-          <Link href="/" aria-current={url === '/' ? 'page' : undefined}>
+          <Link
+            href="/"
+            aria-current={
+              !activeSection || activeSection === 'home' ? 'page' : undefined
+            }
+          >
             Home
           </Link>
           {groups.slice(0, 1).map((g) => (
-            <NavGroup key={g.label} group={g} />
+            <NavGroup key={g.label} group={g} activeSection={activeSection} />
           ))}
           <Link
             href="/research"
-            aria-current={url.startsWith('/research') ? 'page' : undefined}
+            aria-current={activeSection === 'research' ? 'page' : undefined}
           >
             Research
           </Link>
           <Link
             href="/publications"
-            aria-current={url === '/publications' ? 'page' : undefined}
+            aria-current={activeSection === 'publications' ? 'page' : undefined}
           >
             Publications
           </Link>
           {groups.slice(1).map((g) => (
-            <NavGroup key={g.label} group={g} />
+            <NavGroup key={g.label} group={g} activeSection={activeSection} />
           ))}
-          <Link href="/news">News & Events</Link>
-          <Link href="/cv">Curriculum Vitae</Link>
+          <Link
+            href="/news"
+            aria-current={activeSection === 'news' ? 'page' : undefined}
+          >
+            News & Events
+          </Link>
+          <Link
+            href="/cv"
+            aria-current={activeSection === 'cv' ? 'page' : undefined}
+          >
+            Curriculum Vitae
+          </Link>
         </nav>
       </header>
       <Dialog
@@ -133,7 +160,16 @@ export function PublicLayout({
             ['Curriculum Vitae', 'cv'],
             ['Contact', 'contact'],
           ].map(([name, href]) => (
-            <Link key={href} href={'/' + href} onClick={() => setMobile(false)}>
+            <Link
+              key={href}
+              href={'/' + href}
+              aria-current={
+                activeSection === href || (!href && activeSection === 'home')
+                  ? 'page'
+                  : undefined
+              }
+              onClick={() => setMobile(false)}
+            >
               {name}
               <ArrowUpRight size={14} />
             </Link>
@@ -162,19 +198,60 @@ export function PublicLayout({
               through research and education.
             </p>
             <small>{profile.notice}</small>
+            <SocialLinks
+              label="Footer social profiles"
+              links={profile.socialLinks}
+            />
           </div>
           <div>
             <h3>Explore</h3>
-            <Link href="/about">About me</Link>
-            <Link href="/research">Research</Link>
-            <Link href="/publications">Publications</Link>
-            <Link href="/cv">Curriculum Vitae</Link>
+            <Link
+              href="/profile"
+              aria-current={activeSection === 'profile' ? 'page' : undefined}
+            >
+              Professional profile
+            </Link>
+            <Link
+              href="/research"
+              aria-current={activeSection === 'research' ? 'page' : undefined}
+            >
+              Research
+            </Link>
+            <Link
+              href="/publications"
+              aria-current={
+                activeSection === 'publications' ? 'page' : undefined
+              }
+            >
+              Publications
+            </Link>
+            <Link
+              href="/cv"
+              aria-current={activeSection === 'cv' ? 'page' : undefined}
+            >
+              Curriculum Vitae
+            </Link>
           </div>
           <div>
             <h3>Connect</h3>
-            <Link href="/contact">Contact & collaboration</Link>
-            <Link href="/news">News & events</Link>
-            <Link href="/voices">Voices</Link>
+            <Link
+              href="/contact"
+              aria-current={activeSection === 'contact' ? 'page' : undefined}
+            >
+              Contact & collaboration
+            </Link>
+            <Link
+              href="/news"
+              aria-current={activeSection === 'news' ? 'page' : undefined}
+            >
+              News & events
+            </Link>
+            <Link
+              href="/voices"
+              aria-current={activeSection === 'voices' ? 'page' : undefined}
+            >
+              Voices
+            </Link>
           </div>
         </div>
         <div className="container footer-bottom">
@@ -187,9 +264,20 @@ export function PublicLayout({
     </>
   );
 }
-function NavGroup({ group }: { group: (typeof groups)[number] }) {
+function NavGroup({
+  group,
+  activeSection,
+}: {
+  group: (typeof groups)[number];
+  activeSection: string;
+}) {
+  const active = group.items.some(([, path]) => path === activeSection);
   return (
-    <details className="nav-dropdown" name="public-navigation">
+    <details
+      className="nav-dropdown"
+      data-active={active || undefined}
+      name="public-navigation"
+    >
       <summary>
         {group.label}
         <ChevronDown size={12} />
@@ -199,6 +287,7 @@ function NavGroup({ group }: { group: (typeof groups)[number] }) {
           <Link
             key={path}
             href={'/' + path}
+            aria-current={path === activeSection ? 'page' : undefined}
             onClick={(e) =>
               e.currentTarget.closest('details')?.removeAttribute('open')
             }

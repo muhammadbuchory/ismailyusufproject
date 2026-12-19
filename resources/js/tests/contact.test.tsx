@@ -1,14 +1,21 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, it, expect } from 'vitest';
+const { post } = vi.hoisted(() => ({
+  post: vi.fn((_url, _data, { onSuccess, onFinish }) => {
+    onSuccess({ props: { contactSent: true } });
+    onFinish();
+  }),
+}));
 vi.mock('@inertiajs/react', () => ({
+  router: { post },
   Link: ({ children, ...props }: React.ComponentProps<'a'>) => (
     <a {...props}>{children}</a>
   ),
 }));
 import Contact from '../features/contact/Contact';
 import type { AcademicProfile } from '../types/academic';
-it('validates an empty message and confirms a valid mock submit', async () => {
+it('validates an empty message and confirms a valid server response', async () => {
   const user = userEvent.setup();
   render(
     <Contact
@@ -35,5 +42,10 @@ it('validates an empty message and confirms a valid mock submit', async () => {
   await user.click(screen.getByRole('checkbox'));
   await user.click(screen.getByRole('button', { name: 'Submit' }));
   expect(screen.getByText('Thank you for reaching out.')).toBeVisible();
-  expect(screen.getByText(/No message was sent or stored/)).toBeVisible();
+  expect(screen.getByText('Your message was successfully sent.')).toBeVisible();
+  expect(post).toHaveBeenCalledWith(
+    '/contact',
+    expect.objectContaining({ email: 'researcher@example.org', consent: true }),
+    expect.any(Object),
+  );
 });

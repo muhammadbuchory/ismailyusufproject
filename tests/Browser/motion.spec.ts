@@ -13,13 +13,15 @@ test('public navigation animates content while the header remains stable', async
     });
   });
   await page
-    .getByRole('link', { name: 'About me', exact: true })
+    .getByRole('link', { name: 'Professional profile', exact: true })
     .first()
     .click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About Me');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Professional Profile',
+  );
   await expect(page.locator('html')).toHaveAttribute(
     'data-motion-heading',
-    'About Me',
+    'Professional Profile',
   );
   const after = await page.locator('.site-header').boundingBox();
   expect(after?.y).toBe(header?.y);

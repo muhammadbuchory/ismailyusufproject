@@ -29,35 +29,46 @@ export function filterRecords(
   order: string,
   from = '',
   to = '',
+  sortByDate = false,
 ) {
-  return records
-    .filter(
-      (r) =>
-        (r.title + ' ' + r.summary + ' ' + (r.authors ?? ''))
-          .toLowerCase()
-          .includes(search.toLowerCase()) &&
-        (!category || r.category === category) &&
-        (!year || r.year === Number(year)) &&
-        (!status || r.status === status) &&
-        (!indexing || r.indexing === indexing) &&
-        (!from || r.year >= Number(from)) &&
-        (!to || r.year <= Number(to)),
-    )
-    .sort((a, b) => (order === 'oldest' ? a.year - b.year : b.year - a.year));
+  const filtered = records.filter(
+    (r) =>
+      (r.title + ' ' + r.summary + ' ' + (r.authors ?? ''))
+        .toLowerCase()
+        .includes(search.toLowerCase()) &&
+      (!category || r.category === category) &&
+      (!year || r.year === Number(year)) &&
+      (!status || r.status === status) &&
+      (!indexing || r.indexing === indexing) &&
+      (!from || r.year >= Number(from)) &&
+      (!to || r.year <= Number(to)),
+  );
+  return order === 'display'
+    ? filtered
+    : filtered.sort((a, b) => {
+        const difference = sortByDate
+          ? (a.date || `${a.year}-01-01`).localeCompare(
+              b.date || `${b.year}-01-01`,
+            )
+          : a.year - b.year;
+        return order === 'oldest' ? difference : -difference;
+      });
 }
 export default function Directory(p: PortfolioProps) {
+  const isNews = p.section === 'news';
+  const defaultOrder = isNews ? 'newest' : 'display';
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [year, setYear] = useState('');
   const [status, setStatus] = useState('');
   const [indexing, setIndexing] = useState('');
-  const [order, setOrder] = useState('newest');
+  const [order, setOrder] = useState(defaultOrder);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
   const records = useMemo(() => p.records ?? [], [p.records]);
   const title =
-    labels[p.section] ?? p.catalog[p.section]?.title ?? 'Academic Records';
+    p.catalog[p.section]?.title ?? labels[p.section] ?? 'Academic Records';
   const filtered = useMemo(
     () =>
       filterRecords(
@@ -70,10 +81,24 @@ export default function Directory(p: PortfolioProps) {
         order,
         from,
         to,
+        isNews,
       ),
-    [records, search, category, year, status, indexing, order, from, to],
+    [
+      records,
+      search,
+      category,
+      year,
+      status,
+      indexing,
+      order,
+      from,
+      to,
+      isNews,
+    ],
   );
-  const visible = filtered.slice((page - 1) * 3, page * 3);
+  const pageSize = p.directoryPageSize ?? 3;
+  const pages = Math.ceil(filtered.length / pageSize);
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
   function reset() {
     setSearch('');
     setCategory('');
@@ -82,14 +107,18 @@ export default function Directory(p: PortfolioProps) {
     setIndexing('');
     setFrom('');
     setTo('');
-    setOrder('newest');
+    setOrder(defaultOrder);
     setPage(1);
   }
   if (p.detail) {
     const r = records[0];
     return (
       <>
-        <PageHeader title={r.title} description={r.summary} eyebrow={title} />
+        <PageHeader
+          title={r.title}
+          description={isNews ? undefined : r.summary}
+          eyebrow={title}
+        />
         <div className="container section detail-layout">
           <div>
             <Link className="text-link" href={'/' + p.section}>
@@ -100,8 +129,42 @@ export default function Directory(p: PortfolioProps) {
                 <Badge>{r.category}</Badge>
                 <Badge tone="blue">{r.status ?? r.year}</Badge>
               </div>
-              <h2>Overview</h2>
-              <p className="lead">{r.summary}</p>
+              {isNews ? (
+                <article className="news-body">
+                  {r.media && (
+                    <img className="detail-image" src={r.media} alt="" />
+                  )}
+                  {r.content ? (
+                    <div dangerouslySetInnerHTML={{ __html: r.content }} />
+                  ) : (
+                    <p className="news-legacy-content">{r.summary}</p>
+                  )}
+                </article>
+              ) : (
+                <>
+                  <h2>Overview</h2>
+                  <p className="lead">{r.summary}</p>
+                </>
+              )}
+
+              {p.section === 'publications' && (
+                <>
+                  {r.authors && <p>{r.authors}</p>}
+                  {r.journal && <p>{r.journal}</p>}
+                  {r.abstract && (
+                    <>
+                      <h2>Abstract</h2>
+                      <p>{r.abstract}</p>
+                    </>
+                  )}
+                  {r.citation && (
+                    <>
+                      <h2>Citation</h2>
+                      <p className="citation">{r.citation}</p>
+                    </>
+                  )}
+                </>
+              )}
               {r.objectives && (
                 <>
                   <h2>Research objectives</h2>
@@ -133,17 +196,13 @@ export default function Directory(p: PortfolioProps) {
                   </Link>
                 </>
               )}
-              {r.media && (
+              {!isNews && r.media && (
                 <img
                   className="detail-image"
                   src={r.media}
-                  alt="Illustrative demonstration event scene"
+                  alt="Academic event"
                 />
               )}
-              <p className="demo-note">
-                This is a fictional demonstration record. No private supporting
-                evidence is displayed.
-              </p>
             </div>
           </div>
           <aside className="metadata-panel">
@@ -164,12 +223,9 @@ export default function Directory(p: PortfolioProps) {
         }
       />
       <section className="container section">
-        {p.section === 'news' && <NewsMedia />}
+        {p.section === 'news' && <NewsMedia records={records} />}
         <div className="directory-intro">
-          <p className="muted">
-            {records.length} illustrative records · Configuration-backed
-            demonstration data
-          </p>
+          <p className="muted">{records.length} academic records</p>
           <Link href="/cv" className="text-link">
             View in Curriculum Vitae <ArrowRight size={15} />
           </Link>
@@ -225,6 +281,7 @@ export default function Directory(p: PortfolioProps) {
                   setPage(1);
                 }}
               >
+                {!isNews && <option value="display">Portfolio order</option>}
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
               </select>
@@ -363,22 +420,22 @@ export default function Directory(p: PortfolioProps) {
                 <AcademicCard
                   key={r.id}
                   record={r}
-                  href={
-                    p.section === 'research' ? '/research/' + r.id : undefined
+                  href={'/' + p.section + '/' + r.id}
+                  linkLabel={
+                    p.section === 'news'
+                      ? 'Event details'
+                      : p.section === 'research'
+                        ? 'Explore research'
+                        : 'View details'
                   }
                 >
-                  {p.section === 'news' && (
-                    <>
-                      <img
-                        className="news-thumbnail"
-                        src={r.media}
-                        alt="Illustrative academic activity"
-                        loading="lazy"
-                      />
-                      <Link className="text-link" href={'/news/' + r.id}>
-                        Event details <ArrowRight size={15} />
-                      </Link>
-                    </>
+                  {p.section === 'news' && r.media && (
+                    <img
+                      className="news-thumbnail"
+                      src={r.media}
+                      alt=""
+                      loading="lazy"
+                    />
                   )}
                   <details>
                     <summary>View record details</summary>
@@ -390,7 +447,7 @@ export default function Directory(p: PortfolioProps) {
             )}
           </div>
         )}
-        {filtered.length > 3 && (
+        {pages > 1 && (
           <nav className="pagination" aria-label="Directory pagination">
             <Button
               variant="outline"
@@ -400,11 +457,11 @@ export default function Directory(p: PortfolioProps) {
               Previous
             </Button>
             <span aria-live="polite">
-              Page {page} of {Math.ceil(filtered.length / 3)}
+              Page {page} of {pages}
             </span>
             <Button
               variant="outline"
-              disabled={page >= Math.ceil(filtered.length / 3)}
+              disabled={page >= pages}
               onClick={() => setPage(page + 1)}
             >
               Next
@@ -456,10 +513,11 @@ export function Metadata({ record: r }: { record: AcademicRecord }) {
     ['Period', r.period],
     ['Year', r.year],
     ['Status', r.status],
-    ['Duration', r.start && r.start + ' to ' + r.end],
+    ['Start date', r.start],
+    ['End or expiry date', r.end],
     ['Funding agency', r.funding],
     ['Grant scheme', r.scheme],
-    ['Grant reference', r.reference],
+    ['Reference', r.reference],
     ['Thesis', r.thesis],
     ['Supervisor', r.supervisor],
     ['Course code', r.code],
@@ -468,9 +526,9 @@ export function Metadata({ record: r }: { record: AcademicRecord }) {
     ['Role', r.role],
     ['Language', r.language],
     ['Teaching mode', r.mode],
-    ['Supervision type', r.type],
+    ['Type / level', r.type],
     ['Research area', r.area],
-    ['Event date', r.date],
+    ['Date', r.date],
     ['Location', r.location],
     ['Visibility', r.visibility],
   ];
@@ -484,6 +542,16 @@ export function Metadata({ record: r }: { record: AcademicRecord }) {
             <dd>{value}</dd>
           </div>
         ))}
+      {r.url && (
+        <div>
+          <dt>Website</dt>
+          <dd>
+            <a className="text-link" href={r.url}>
+              Visit record website <ArrowRight size={16} />
+            </a>
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }

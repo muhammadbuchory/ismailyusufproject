@@ -1,5 +1,30 @@
 # Implementation progress
 
+## Workspace layout refresh – 2026-12-12
+
+The shared dashboard layout now uses grouped sidebar navigation, a breadcrumb header, workflow and portfolio cards, and consistent table and form panels. Login uses the same navy, gold, and light surface tokens. Verified all authenticated panels and a module detail in the MySQL preview. The 15 Chromium journeys, frontend build, typecheck, ESLint, Prettier, and 5 Vitest tests passed.
+
+## Workspace forms and data tables – 2026-12-12
+
+- Added module-specific forms and per-module indexes for all 18 catalog modules. Shared paginated tables cover submissions, published records, staff accounts, testimonials, inbox messages, CV credentials and public media.
+- Migrated the catalog from portfolio settings to `academic_modules` and added `portfolio_media`. Applied both migrations to the configured MySQL database.
+- Loaded 18 labeled public examples, two restricted CV examples, three workflow examples and an inbox message. Existing accounts and saved profile settings were protected during the sample import.
+- Verified live MySQL in Chromium through the Administrator login, research submission and published tables, and public research directory. Verified HTTP 200 responses across all 18 module pages and the dashboard redirect for guests.
+- PHP Feature suite passed with 12 tests and 245 assertions. TypeScript, ESLint, Prettier, Pint, production build and all 5 Vitest tests passed.
+- All 15 Chromium tests passed, including module index search and the certification form through approval and appearance on its public page.
+
+## Database-backed release – 2026-12-12
+
+- MySQL migration ran on the configured `ismailyusufnew` schema. The module catalog was initialized. Illustrative content and test accounts were used only in isolated QA databases. A transactional MySQL probe verified public and restricted projections and rolled back its test rows.
+- Verified MySQL-backed HTTP responses for the main public routes, login, health, anonymous dashboard redirect and restricted CV denial.
+- PHP Feature suite passed with 7 tests and 171 assertions. It covers published content, authentication, evidence access, review transitions, revisions, CV expiry and revocation, inbox, testimonials, ordering and display preferences. Pint passed.
+- Frontend TypeScript, ESLint, Prettier, production build and all 5 Vitest tests passed. The build emitted upstream Zod annotation notices.
+- Chromium passed 14 journeys using an isolated SQLite database. Coverage includes upload and publication, CV access and revocation, contact persistence, keyboard navigation, printing, motion and five viewport widths.
+- Updated PHP and JavaScript dependencies with known advisories. The final locked Composer audit and npm audit returned zero advisories.
+- Live HTTPS deployment, the production database account and verified portfolio content remain deployment tasks. See [deployment](deployment.md).
+
+## Frontend demonstration history
+
 Verified on 2026-11-02 (Asia/Jakarta). Local project: D:/xampp/htdocs/ismailyusufnew.
 
 ## Delivered milestones
@@ -105,3 +130,45 @@ Final visual review completed for desktop (1440px) and mobile (375px) after sett
 - Replaced the public header tagline with 'Advancing knowledge. Inspiring future generations.' Validation: production build passed.
 
 - Renamed the contact form button to 'Submit' and updated its existing test selectors. Validation: contact test and production build passed.
+
+- Removed outbound email from contact form submissions. Valid messages go to the existing dashboard inbox without a schema change. Verification covered all 14 PHP feature tests, Pint for the changed PHP files, typecheck, lint, formatting, all five frontend unit tests, the production build, and all 18 Chromium browser tests, including the contact form and inbox flow. Contact submissions were tested against SQLite.
+
+- Split Messages and Testimonials into separate workspace pages and role permissions. Legacy combined grants map to both menus and the old URL redirects for authorized users. Verified 14 PHP feature tests, Pint, typecheck, lint, formatting, five frontend unit tests, production build, and 18 Chromium browser tests.
+
+- Added reCAPTCHA v2 to the contact form and made the success notice depend on the backend confirming the message was stored. Verified 15 PHP feature tests with simulated Google responses, Pint, typecheck, lint, formatting, five frontend unit tests, and the production build. Seventeen browser cases passed in the full run. The contact case passed when rerun after resolving a concurrent asset rebuild. Live Google verification is pending deployment keys.
+
+- Replaced the News summary form field with a rich-text article editor. Stored sanitized article HTML alongside an automatically generated plain-text excerpt in the existing JSON record data. Legacy News records use their existing summary as article text. Verified 15 PHP feature tests, Pint, typecheck, lint, formatting, five frontend unit tests, build, and 18 Chromium cases. Repeated the News browser flow after the final build to verify reopening formatted drafts and public rendering after approval.
+
+- Aligned native selects with single-line inputs in draft forms using shared height and line-height rules. Production build and Chromium News flow passed, including measured heights for Academic module, Category, and Year.
+
+- Persisted dashboard form mode in the current URL for new and edited drafts, module page metadata, testimonials, accounts, password resets, and role permissions. Refresh reloads saved values, and successful saves clear the form mode. Verified typecheck, lint, formatting, five frontend unit tests, build, 15 PHP feature tests, and 18 Chromium browser tests. Additional refresh assertions for publication draft selection, role permissions, account edit, and password reset passed in a focused rerun.
+
+- Replaced image and video paths in Submission details with an image thumbnail or inline video controls. Verified typecheck, lint, formatting, frontend and PHP tests, build, and the focused Chromium News flow that checks the image loads and its path is not displayed. Video playback was not exercised.
+
+- Moved authenticated workspace pages to /backend and added authenticated compatibility redirects from /dashboard that preserve the query string. Verified the route list, 15 PHP feature tests, Pint, typecheck, lint, formatting, five frontend unit tests, production build, and 18 Chromium browser tests.
+
+- Matched media picker trigger widths and heights to single-line form controls. Production build and the focused Chromium News flow passed, including measurements against Date and External URL.
+
+- Hid the Academic module dropdown for module-specific forms and existing drafts. The multi-module Content Submission form still offers it when creating a draft. Verified backend and frontend checks, production build, and focused Chromium News and publication submission flows.
+
+- Removed the standalone image gallery from the public News index. Featured video and article images remain available. Build and both focused Chromium cases passed, with the mobile case passing on retry after an intermittent skip-link focus failure.
+
+- Expanded the public News detail link across each card while preserving its metadata toggle. Production build and focused Chromium test passed, including navigation by clicking the card itself.
+
+- Made public academic and publication cards link to their record detail pages across the whole card. Inline metadata and citation controls remain operable. Typecheck, frontend unit tests, production build, and focused Chromium checks passed for News, Research, and Publications.
+
+- Marked News & Events active in desktop navigation on the index and article detail URLs. Typecheck, lint, formatting, unit tests, build, PHP feature tests, Pint, and the focused Chromium News flow passed.
+
+- Applied active section styling across public navigation, including desktop dropdowns, mobile links, Contact, and footer links. Verified CSS gold underline on CV with query parameters, About submenu current state, and News detail navigation in focused Chromium tests.
+
+- Limited News sorting to newest and oldest, using article dates and falling back to the record year. Typecheck, frontend unit tests, and production build passed.
+
+- Added publish and unpublish controls for testimonials, with public filtering and published defaults for existing data. PHP feature tests, typecheck, production build, and focused Chromium status flow passed.
+
+- Added a visitor testimonial form on Home and Voices. Visitor submissions are rate-limited and always stored as unpublished for moderation. PHP feature tests, typecheck, lint, formatting, frontend unit tests, production build, and the focused Chromium visitor-to-admin flow passed.
+
+- Added a one-use arithmetic verification question for local contact forms without reCAPTCHA credentials. Production still requires Google verification. Verified local answer rejection, acceptance, and reuse rejection in Laravel feature tests. Typecheck and production build passed.
+
+- Applied contact-style CAPTCHA verification to visitor testimonials, with a separate local arithmetic challenge and the existing production reCAPTCHA configuration. Verified successful and rejected submissions and one-use challenges in Laravel. Typecheck and build passed.
+
+- Added inline testimonial field validation for name, testimonial text, and CAPTCHA. Typecheck, production build, and focused Chromium validation and submission passed.

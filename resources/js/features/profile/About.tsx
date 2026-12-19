@@ -1,33 +1,43 @@
+import { SocialLinks } from '../../components/SocialLinks';
 import { Link } from '@inertiajs/react';
-import { ArrowUpRight, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import type { PortfolioProps } from '../../types/academic';
-import { PageHeader, SectionHeader, Badge } from '../../components/shared';
+import { PageHeader, SectionHeader } from '../../components/shared';
 export default function About(p: PortfolioProps) {
   return (
     <>
       <PageHeader
-        title={p.section === 'profile' ? 'Professional Profile' : 'About Me'}
+        title="Professional Profile"
         description="The person, principles, and perspectives behind the academic work."
       />
       <div className="container section about-grid">
         <aside className="profile-panel">
-          <img
-            src="/images/portrait.jpg"
-            width="400"
-            height="420"
-            alt="Illustrative stock portrait, not a verified profile photograph"
-          />
-          <div>
-            <Badge tone="blue">Demonstration profile</Badge>
-            <h2>{p.profile.name}</h2>
-            <p>
-              {p.profile.role}
-              <br />
-              {p.profile.institution}
-            </p>
-            <p className="small">
-              <MapPin size={14} /> {p.profile.country}
-            </p>
+          {p.profile.portrait && (
+            <img
+              src={p.profile.portrait}
+              width="400"
+              height="420"
+              alt={'Portrait of ' + p.profile.name}
+            />
+          )}
+          <div className="profile-panel-content">
+            <div className="profile-panel-identity">
+              <h2>{p.profile.name}</h2>
+              {p.profile.role && (
+                <p className="profile-role">{p.profile.role}</p>
+              )}
+              {p.profile.institution && <p>{p.profile.institution}</p>}
+              {p.profile.country && (
+                <p className="small profile-location">
+                  <MapPin size={14} aria-hidden="true" />
+                  <span>{p.profile.country}</span>
+                </p>
+              )}
+            </div>
+            <SocialLinks
+              label="Professional profile social links"
+              links={p.profile.socialLinks}
+            />
             <nav aria-label="Profile sections">
               <a href="#biography">Biography</a>
               <a href="#interests">Research interests</a>
@@ -78,17 +88,10 @@ export default function About(p: PortfolioProps) {
           </section>
           <section className="profile-section">
             <SectionHeader title="Academic connections" />
-            <p className="muted">
-              Profile links below are examples only. No institutional identity
-              has been verified.
-            </p>
+
             <div className="social-grid">
               {p.profile.socials.map((name) => (
-                <span key={name}>
-                  {name}
-                  <small>Example profile · no external link</small>
-                  <ArrowUpRight size={16} />
-                </span>
+                <span key={name}>{name}</span>
               ))}
             </div>
           </section>

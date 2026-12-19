@@ -46,7 +46,7 @@ export function PageHeader({
   eyebrow = 'Academic portfolio',
 }: {
   title: string;
-  description: string;
+  description?: string;
   eyebrow?: string;
 }) {
   return (
@@ -57,7 +57,7 @@ export function PageHeader({
         </p>
         <span className="eyebrow">{eyebrow}</span>
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
     </header>
   );
@@ -101,19 +101,21 @@ export function EmptyState() {
 export function AcademicCard({
   record,
   href,
+  linkLabel = 'View details',
   children,
 }: {
   record: AcademicRecord;
-  href?: string;
+  href: string;
+  linkLabel?: string;
   children?: ReactNode;
 }) {
   return (
-    <article className="academic-card">
+    <article className="academic-card clickable-card">
       <div className="card-top">
         <span className="eyebrow">{record.category}</span>
         <span className="muted">{record.year}</span>
       </div>
-      <h3>{href ? <Link href={href}>{record.title}</Link> : record.title}</h3>
+      <h3>{record.title}</h3>
       <p>{record.summary}</p>
       {record.institution && <small>{record.institution}</small>}
       {record.status && (
@@ -122,11 +124,13 @@ export function AcademicCard({
         </Badge>
       )}
       {children}
-      {href && (
-        <Link className="text-link card-link" href={href}>
-          Explore research <ArrowUpRight size={16} />
-        </Link>
-      )}
+      <Link
+        className="text-link card-link card-detail-link"
+        href={href}
+        aria-label={linkLabel + ': ' + record.title}
+      >
+        {linkLabel} <ArrowUpRight size={16} />
+      </Link>
     </article>
   );
 }
@@ -145,7 +149,7 @@ export function PublicationCard({ record }: { record: AcademicRecord }) {
     }
   }
   return (
-    <article className="publication-card">
+    <article className="publication-card clickable-card">
       <div className="publication-year">
         {record.year}
         <BookOpen size={19} />
@@ -154,9 +158,7 @@ export function PublicationCard({ record }: { record: AcademicRecord }) {
         <div className="inline-tags">
           <Badge>{record.category}</Badge>
           {record.indexing && (
-            <span className="muted small">
-              {record.indexing} · illustrative indexing
-            </span>
+            <span className="muted small">{record.indexing}</span>
           )}
         </div>
         <h3>{record.title}</h3>
@@ -173,6 +175,13 @@ export function PublicationCard({ record }: { record: AcademicRecord }) {
         <span role="status" className="small">
           {copied ? 'Copied to clipboard.' : error}
         </span>
+        <Link
+          className="text-link card-link card-detail-link"
+          href={'/publications/' + record.id}
+          aria-label={'View details: ' + record.title}
+        >
+          View details <ArrowUpRight size={16} />
+        </Link>
       </div>
     </article>
   );
@@ -211,7 +220,6 @@ export function Voices({ voices }: { voices: Voice[] }) {
           {String.fromCharCode(8594)}
         </button>
       </div>
-      <small>Fictional testimonial for demonstration</small>
     </div>
   );
 }

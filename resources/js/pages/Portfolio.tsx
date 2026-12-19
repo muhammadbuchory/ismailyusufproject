@@ -1,3 +1,4 @@
+import TestimonialSubmission from '../features/testimonials/TestimonialSubmission';
 import { Head } from '@inertiajs/react';
 import { lazy, Suspense } from 'react';
 import type { PortfolioProps } from '../types/academic';
@@ -13,27 +14,26 @@ export default function Portfolio(p: PortfolioProps) {
   const title =
     p.section === 'home'
       ? 'Research, Education & Impact'
-      : (p.catalog[p.section]?.title ??
-        p.section[0].toUpperCase() + p.section.slice(1));
+      : p.section === 'profile'
+        ? 'Professional Profile'
+        : (p.catalog[p.section]?.title ??
+          p.section[0].toUpperCase() + p.section.slice(1));
   let content;
   if (p.section === 'dashboard') content = <Dashboard {...p} />;
   else if (p.section === 'home') content = <Home {...p} />;
-  else if (['about', 'profile'].includes(p.section)) content = <About {...p} />;
+  else if (p.section === 'profile') content = <About {...p} />;
   else if (p.section === 'cv') content = <Cv {...p} />;
-  else if (p.section === 'contact') content = <Contact profile={p.profile} />;
+  else if (p.section === 'contact')
+    content = <Contact profile={p.profile} captcha={p.contactCaptcha} />;
   else if (p.section === 'statistics')
     content = (
       <>
         <PageHeader
           title="Academic Statistics"
-          description="A transparent overview, derived entirely from the demonstration dataset."
+          description="An overview of published academic work."
         />
         <div className="container section">
           <Stats statistics={p.statistics} />
-          <p className="demo-note">
-            Counts reflect only the public records included in this
-            demonstration. These are not verified academic metrics.
-          </p>
         </div>
       </>
     );
@@ -42,10 +42,11 @@ export default function Portfolio(p: PortfolioProps) {
       <>
         <PageHeader
           title="Voices & Perspectives"
-          description="Illustrative perspectives on collaboration, mentorship, and shared academic purpose."
+          description="Perspectives on collaboration, mentorship, and shared academic purpose."
         />
         <div className="container section">
           <Voices voices={p.voices ?? []} />
+          <TestimonialSubmission captcha={p.testimonialCaptcha} />
         </div>
       </>
     );
@@ -70,8 +71,8 @@ export default function Portfolio(p: PortfolioProps) {
           name="description"
           content={
             p.section === 'dashboard'
-              ? 'Transient academic dashboard demonstration.'
-              : 'Explore the demonstration academic portfolio of Ismail Yusuf: research, publications, teaching, and professional contribution.'
+              ? 'Academic workspace.'
+              : 'Explore the academic portfolio of Ismail Yusuf: research, publications, teaching, and professional contribution.'
           }
         />
         <link
@@ -82,7 +83,7 @@ export default function Portfolio(p: PortfolioProps) {
         <meta property="og:title" content={title + ' | Ismail Yusuf'} />
         <meta
           property="og:description"
-          content="An illustrative academic portfolio. All academic records are fictional demonstration data."
+          content="Academic research, publications, teaching, and professional contributions."
         />
         {(p.section === 'dashboard' || (p.cvMode && p.cvMode !== 'public')) && (
           <meta name="robots" content="noindex,nofollow" />

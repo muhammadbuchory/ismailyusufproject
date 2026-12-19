@@ -1,3 +1,4 @@
+import TestimonialSubmission from '../testimonials/TestimonialSubmission';
 import { Link } from '@inertiajs/react';
 import {
   ArrowRight,
@@ -28,12 +29,24 @@ export default function Home(p: PortfolioProps) {
               RESEARCH · EDUCATION · PURPOSE
             </span>
             <h1>
-              Advancing knowledge.
-              <br />
-              <em>
-                Creating meaningful
-                <br className="wide-break" /> impact.
-              </em>
+              {p.profile.statement ? (
+                p.profile.statement.split('\n').map((line, index) =>
+                  index === 0 ? (
+                    <span key={index}>{line}</span>
+                  ) : (
+                    <span key={index}>
+                      <br />
+                      <em>{line}</em>
+                    </span>
+                  ),
+                )
+              ) : (
+                <>
+                  Advancing knowledge.
+                  <br />
+                  <em>Creating meaningful impact.</em>
+                </>
+              )}
             </h1>
             <div className="hero-name">
               <strong>{p.profile.name}</strong>
@@ -49,8 +62,8 @@ export default function Home(p: PortfolioProps) {
               <Link className="button button-primary" href="/cv">
                 View Curriculum Vitae <ArrowUpRight size={17} />
               </Link>
-              <Link className="button button-outline" href="/about">
-                About me <ArrowRight size={16} />
+              <Link className="button button-outline" href="/profile">
+                Professional profile <ArrowRight size={16} />
               </Link>
             </div>
             <div className="hero-links">
@@ -63,33 +76,34 @@ export default function Home(p: PortfolioProps) {
               </Link>
             </div>
           </div>
-          <div className="hero-visual">
-            <div className="portrait-frame">
-              <img
-                src="/images/portrait.jpg"
-                alt="Illustrative stock portrait; not a verified photograph of Ismail Yusuf"
-                width="620"
-                height="760"
-              />
-              <div className="portrait-shade" />
-              <div className="portrait-caption">
-                <span className="eyebrow">A COMMITMENT TO DISCOVERY</span>
-                <p>
-                  “Knowledge finds its purpose
-                  <br />
-                  when it serves people.”
-                </p>
+          {p.profile.portrait && (
+            <div className="hero-visual">
+              <div className="portrait-frame">
+                <img
+                  src={p.profile.portrait}
+                  alt={`Portrait of ${p.profile.name}`}
+                  width="620"
+                  height="760"
+                />
+                <div className="portrait-shade" />
+                <div className="portrait-caption">
+                  <span className="eyebrow">A COMMITMENT TO DISCOVERY</span>
+                  <p>
+                    “Knowledge finds its purpose
+                    <br />
+                    when it serves people.”
+                  </p>
+                </div>
+              </div>
+              <div className="portrait-label">
+                <MapPin size={16} />
+                <div>
+                  {p.profile.country}
+                  <small>Ideas, learning, and lasting impact</small>
+                </div>
               </div>
             </div>
-            <div className="portrait-label">
-              <MapPin size={16} />
-              <div>
-                {p.profile.country}
-                <small>Ideas, learning, and lasting impact</small>
-              </div>
-            </div>
-            <span className="visual-index">01 / ACADEMIC PROFILE</span>
-          </div>
+          )}
         </div>
       </section>
       <section className="identity-strip">
@@ -105,7 +119,7 @@ export default function Home(p: PortfolioProps) {
         <SectionHeader
           eyebrow="A SNAPSHOT OF SCHOLARSHIP"
           title="Ideas into academic impact"
-          description="A considered view of research, teaching, and contribution. All figures are derived from demonstration records."
+          description="A view of published research, teaching, and academic contributions."
         />
         <Stats statistics={p.statistics} />
       </section>
@@ -126,7 +140,11 @@ export default function Home(p: PortfolioProps) {
                   <FlaskConical size={55} strokeWidth={1} />
                   <small>{r.category.toUpperCase()}</small>
                 </div>
-                <AcademicCard record={r} href={'/research/' + r.id} />
+                <AcademicCard
+                  record={r}
+                  href={'/research/' + r.id}
+                  linkLabel="Explore research"
+                />
               </div>
             ))}
           </div>
@@ -174,7 +192,7 @@ export default function Home(p: PortfolioProps) {
         </div>
         <div>
           {p.awards?.map((r) => (
-            <AcademicCard key={r.id} record={r} />
+            <AcademicCard key={r.id} record={r} href={'/awards/' + r.id} />
           ))}
         </div>
       </section>
@@ -185,6 +203,7 @@ export default function Home(p: PortfolioProps) {
             title="Scholarship is a shared journey"
           />
           <Voices voices={p.voices ?? []} />
+          <TestimonialSubmission captcha={p.testimonialCaptcha} />
         </div>
       </section>
       <section className="container cv-callout">
@@ -205,9 +224,12 @@ export default function Home(p: PortfolioProps) {
 }
 export function ActivityGallery({ news }: { news: AcademicRecord[] }) {
   const [index, setIndex] = useState(0);
-  const visible = news.length
-    ? [news[index % news.length], news[(index + 1) % news.length]]
-    : [];
+  if (!news.length)
+    return <p className="muted">No academic activities have been published.</p>;
+  const visible =
+    news.length === 1
+      ? news
+      : [news[index % news.length], news[(index + 1) % news.length]];
   return (
     <>
       <div className="gallery-grid">
@@ -217,13 +239,15 @@ export function ActivityGallery({ news }: { news: AcademicRecord[] }) {
             className="activity-card"
             key={r.id + '-' + i}
           >
-            <img
-              src={r.media}
-              alt="Illustrative academic campus scene"
-              width="700"
-              height="440"
-              loading="lazy"
-            />
+            {r.media && (
+              <img
+                src={r.media}
+                alt=""
+                width="700"
+                height="440"
+                loading="lazy"
+              />
+            )}
             <div>
               <span className="eyebrow">
                 {r.category} · {r.date}
@@ -235,9 +259,7 @@ export function ActivityGallery({ news }: { news: AcademicRecord[] }) {
         ))}
       </div>
       <div className="gallery-bottom">
-        <span className="small muted">
-          Illustrative academic activities · local demo media
-        </span>
+        <span className="small muted">Academic activities</span>
         <div className="carousel-controls">
           <button
             className="icon-button"

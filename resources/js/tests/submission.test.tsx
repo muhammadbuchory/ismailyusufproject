@@ -2,32 +2,38 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { it, expect, vi } from 'vitest';
 import SubmissionForm from '../features/dashboard/SubmissionForm';
-import type { Submission } from '../types/academic';
-it('normalizes an existing publication fixture into the publication form and requires evidence', async () => {
+
+it('sends typed module fields and the selected evidence to Laravel as multipart data', async () => {
   const user = userEvent.setup();
   const save = vi.fn();
-  const record: Submission = {
-    id: 'pub-1',
-    title: 'A sample publication',
-    year: 2025,
-    category: 'Journal Article',
-    summary: 'A sufficiently long sample academic publication.',
-    status: 'Approved',
-    visibility: 'public',
-    evidence: null,
-    submittedBy: 'Demo Staff',
-    date: '2026-11-02',
-  };
-  render(<SubmissionForm initial={record} onSave={save} onCancel={() => {}} />);
-  expect(screen.getByLabelText('Academic category')).toHaveValue('Publication');
-  await user.type(screen.getByLabelText('Authors'), 'Example Author');
+  render(
+    <SubmissionForm
+      module="research"
+      catalog={{ research: { title: 'Research' } }}
+      fields={[{ name: 'team', label: 'Team (one per line)', type: 'list' }]}
+      busy={false}
+      onModule={() => {}}
+      onSave={save}
+      onCancel={() => {}}
+    />,
+  );
+  await user.type(screen.getByLabelText('Category'), 'Applied Research');
+  await user.type(screen.getByLabelText('Title'), 'The research title');
   await user.type(
-    screen.getByLabelText('Journal / publisher'),
-    'Example Journal',
+    screen.getByLabelText('Summary'),
+    'A sufficiently long research summary.',
   );
-  await user.click(screen.getByRole('button', { name: 'Save local draft' }));
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'Select a supporting evidence file',
+  await user.type(
+    screen.getByLabelText('Team (one per line)'),
+    'Alice{enter}Bob',
   );
-  expect(save).not.toHaveBeenCalled();
+  await user.upload(
+    screen.getByLabelText(/Supporting evidence/),
+    new File(['proof'], 'proof.pdf', { type: 'application/pdf' }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Save draft' }));
+  const data: FormData = save.mock.calls[0][0];
+  expect(data.get('module')).toBe('research');
+  expect(data.getAll('team[]')).toEqual(['Alice', 'Bob']);
+  expect(data.get('evidence')).toMatchObject({ name: 'proof.pdf' });
 });

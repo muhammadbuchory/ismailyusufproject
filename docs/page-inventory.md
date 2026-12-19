@@ -3,8 +3,7 @@
 | Area | Route | Presentation |
 |---|---|---|
 | Home | / | Hero, identity, derived metrics, research, publications, activity carousel, award, voices, CV callout |
-| About | /about | Biography, interests, education, example academic connections |
-| Professional profile | /profile | Shared academic identity presentation |
+| Professional profile | /profile | Biography, interests, education and academic connections |
 | Education | /education | Qualification timeline and metadata |
 | Appointments | /appointments | Academic appointment directory |
 | Industry experience | /industry-experience | Industry records |
@@ -27,6 +26,6 @@
 | CV | /cv, /cv?mode=extended, /cv?mode=private | Backend projections; printable A4 layout; simulated credential dialogs |
 | Statistics | /statistics | Fixture-derived public metrics |
 | Contact | /contact | Zod validation, mock confirmation, anti-spam placeholder |
-| Dashboard | /dashboard | Fifteen workspace panels and transient workflows |
+| Dashboard | /backend | Fifteen workspace panels and transient workflows |
 
 Generic module details expand in place. Research and news have dedicated detail routes. Dashboard panels are local state, not separate persistent resources.
