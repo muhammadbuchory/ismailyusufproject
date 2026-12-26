@@ -23,6 +23,19 @@ Create the first account interactively with `php artisan portfolio:admin owner@e
 
 Back up the MySQL database, evidence, and uploaded media together. Verify HTTPS, the `/up` health endpoint, login and logout, protected evidence downloads, publishing a verified record, contact delivery to the inbox, and CV credential revocation on the deployed server.
 
+## Restore encrypted repository snapshot
+
+Pull the release and run the following commands.
+
+```sh
+php artisan portfolio:snapshot-unlock
+APP_ENV=staging php artisan db:seed --class=PortfolioSnapshotSeeder --force
+```
+
+Enter the base64 snapshot key at the hidden prompt. Retrieve it separately from the source computer's ignored `storage/app/portfolio-snapshot.key` file. The repository contains only the encrypted archive. Run the seeder after applying migrations to a fresh target database. The inline environment applies only to the seed command.
+
+To publish a refreshed archive, export the current snapshot with `php artisan portfolio:snapshot`, run `php artisan portfolio:snapshot-lock` with the same key, and commit only the encrypted archive.
+
 ## Restore current portfolio data to staging
 
 Export the source application's data and attachments with `php artisan portfolio:snapshot`. Transfer `storage/app/portfolio-snapshot.json` privately to the same relative path in the staging release. The ignored artifact contains private records, password hashes, CV credential digests, and file contents. Keep it outside the web root.
