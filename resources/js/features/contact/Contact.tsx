@@ -7,6 +7,15 @@ import { PageHeader } from '../../components/shared';
 import { Button } from '../../components/ui/button';
 import ContactCaptcha from './ContactCaptcha';
 
+const limits = { name: 150, email: 255, subject: 180, message: 5000 };
+const fields = [
+  ['name', 'Full name'],
+  ['email', 'Email address'],
+  ['subject', 'Subject'],
+  ['message', 'Your message'],
+] as const;
+const initialValues = { name: '', email: '', subject: '', message: '' };
+
 const schema = z.object({
   name: z.string().trim().min(2, 'Please enter your full name.'),
   email: z.email('Please enter a valid email address.'),
@@ -28,10 +37,19 @@ export default function Contact({
   };
 }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [values, setValues] = useState(initialValues);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [token, setToken] = useState('');
   const [attempt, setAttempt] = useState(0);
+
+  function update(field: keyof typeof limits, value: string) {
+    const characters = Array.from(value);
+    setValues((current) => ({
+      ...current,
+      [field]: characters.slice(0, limits[field]).join(''),
+    }));
+  }
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -65,7 +83,12 @@ export default function Contact({
       },
       {
         preserveScroll: true,
-        onSuccess: (page) => setSent(page.props.contactSent === true),
+        onSuccess: (page) => {
+          if (page.props.contactSent === true) {
+            setValues(initialValues);
+            setSent(true);
+          }
+        },
         onError: (failure) =>
           setErrors(
             Object.fromEntries(
@@ -136,40 +159,52 @@ export default function Contact({
           ) : (
             <form onSubmit={submit} noValidate>
               <h2>Start a conversation</h2>
-              {[
-                ['name', 'Full name'],
-                ['email', 'Email address'],
-                ['subject', 'Subject'],
-                ['message', 'Your message'],
-              ].map(([key, label]) => (
-                <div className="field" key={key}>
-                  <label htmlFor={key}>
-                    {label} <span aria-hidden="true">*</span>
-                  </label>
-                  {key === 'message' ? (
-                    <textarea
-                      id={key}
-                      name={key}
-                      rows={5}
-                      required
-                      aria-invalid={!!errors[key]}
-                      aria-describedby={key + '-error'}
-                    />
-                  ) : (
-                    <input
-                      id={key}
-                      name={key}
-                      type={key === 'email' ? 'email' : 'text'}
-                      required
-                      aria-invalid={!!errors[key]}
-                      aria-describedby={key + '-error'}
-                    />
-                  )}
-                  <span id={key + '-error'} role="alert" className="form-error">
-                    {errors[key]}
-                  </span>
-                </div>
-              ))}
+              {fields.map(([key, label]) => {
+                const showCount = key === 'subject' || key === 'message';
+                const describedBy =
+                  key + '-error' + (showCount ? ' ' + key + '-count' : '');
+                const props = {
+                  id: key,
+                  name: key,
+                  required: true,
+                  value: values[key],
+                  onChange: (
+                    event: React.ChangeEvent<
+                      HTMLInputElement | HTMLTextAreaElement
+                    >,
+                  ) => update(key, event.target.value),
+                  'aria-invalid': !!errors[key],
+                  'aria-describedby': describedBy,
+                };
+                return (
+                  <div className="field" key={key}>
+                    <label htmlFor={key}>
+                      {label} <span aria-hidden="true">*</span>
+                    </label>
+                    {key === 'message' ? (
+                      <textarea {...props} rows={5} />
+                    ) : (
+                      <input
+                        {...props}
+                        type={key === 'email' ? 'email' : 'text'}
+                      />
+                    )}
+                    {showCount && (
+                      <small id={key + '-count'} className="muted">
+                        {Array.from(values[key]).length} / {limits[key]}{' '}
+                        characters
+                      </small>
+                    )}
+                    <span
+                      id={key + '-error'}
+                      role="alert"
+                      className="form-error"
+                    >
+                      {errors[key]}
+                    </span>
+                  </div>
+                );
+              })}
               <label className="checkbox-label">
                 <input
                   name="consent"

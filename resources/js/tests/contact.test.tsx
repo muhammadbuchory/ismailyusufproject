@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, it, expect } from 'vitest';
 const { post } = vi.hoisted(() => ({
@@ -27,6 +27,18 @@ it('validates an empty message and confirms a valid server response', async () =
       }
     />,
   );
+  const subject = screen.getByLabelText(/Subject/);
+  const message = screen.getByLabelText(/Your message/);
+  fireEvent.change(subject, { target: { value: 'A'.repeat(181) } });
+  fireEvent.change(message, {
+    target: { value: 'a'.repeat(4999) + '\u{1F600}!' },
+  });
+  expect(subject).toHaveValue('A'.repeat(180));
+  expect(message).toHaveValue('a'.repeat(4999) + '\u{1F600}');
+  expect(screen.getByText('180 / 180 characters')).toBeVisible();
+  expect(screen.getByText('5000 / 5000 characters')).toBeVisible();
+  await user.clear(subject);
+  await user.clear(message);
   await user.click(screen.getByRole('button', { name: 'Submit' }));
   expect(screen.getByText('Please enter your full name.')).toBeVisible();
   await user.type(screen.getByLabelText(/Full name/), 'Example Researcher');

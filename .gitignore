@@ -31,3 +31,4 @@ Thumbs.db
 /php.local.ini
 /storage/inertia-devtools
 /.qa-python
+/storage/app/portfolio-snapshot*

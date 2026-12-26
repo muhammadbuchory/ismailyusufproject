@@ -3,6 +3,7 @@
 use App\Data\ConfigAcademicContentRepository;
 use App\Data\DatabaseAcademicContentRepository;
 use App\Data\PortfolioSampleData;
+use App\Data\PortfolioSnapshot;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +24,8 @@ Artisan::command('portfolio:admin {email} {name} {username?}', function (string 
 })->purpose('Provision a portfolio administrator interactively');
 
 Artisan::command('portfolio:initialize {--demo : Import illustrative fixtures for local development}', function () {
-    if ($this->option('demo') && ! app()->environment('local', 'testing')) {
-        $this->error('Demo import is available in local and testing environments.');
+    if ($this->option('demo') && ! app()->environment('local', 'staging', 'testing')) {
+        $this->error('Demo import is available in local, staging, and testing environments.');
 
         return 1;
     }
@@ -69,3 +70,9 @@ Artisan::command('portfolio:samples {operator : Administrator email or username}
     app(PortfolioSampleData::class)->load($user);
     $this->info('Labeled QA preview data is available.');
 })->purpose('Load labeled samples for local dashboard and frontend testing');
+
+Artisan::command('portfolio:snapshot', function () {
+    $counts = app(PortfolioSnapshot::class)->export();
+    $this->info('Private snapshot exported to storage/app/portfolio-snapshot.json.');
+    $this->table(['Data', 'Count'], array_map(null, array_keys($counts), array_values($counts)));
+})->purpose('Export current application data and referenced files for the snapshot seeder');

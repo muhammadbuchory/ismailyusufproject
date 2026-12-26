@@ -139,6 +139,17 @@ export default function Directory(p: PortfolioProps) {
                   ) : (
                     <p className="news-legacy-content">{r.summary}</p>
                   )}
+                  {r.video && (
+                    <video
+                      className="news-article-video"
+                      src={r.video}
+                      poster={r.media}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      aria-label={r.title + ' video'}
+                    />
+                  )}
                 </article>
               ) : (
                 <>

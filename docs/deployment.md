@@ -19,9 +19,33 @@ php artisan portfolio:initialize
 php artisan optimize
 ```
 
-Create the first account interactively with `php artisan portfolio:admin owner@example.org "Portfolio Administrator" portfolio-admin`. The public routes work immediately. Add verified identity, records, testimonials and media through the dashboard before announcing the website. The `--demo` import and `portfolio:samples` are reserved for local or test databases. Use a clean production database or remove the `[QA]` records from any database you promote.
+Create the first account interactively with `php artisan portfolio:admin owner@example.org "Portfolio Administrator" portfolio-admin`. The public routes work immediately. Add verified identity, records, testimonials and media through the dashboard before announcing the website. Use the staging seeder for demonstration data outside production. Use a clean production database or remove the `[QA]` records from any database you promote.
 
 Back up the MySQL database, evidence, and uploaded media together. Verify HTTPS, the `/up` health endpoint, login and logout, protected evidence downloads, publishing a verified record, contact delivery to the inbox, and CV credential revocation on the deployed server.
+
+## Restore current portfolio data to staging
+
+Export the source application's data and attachments with `php artisan portfolio:snapshot`. Transfer `storage/app/portfolio-snapshot.json` privately to the same relative path in the staging release. The ignored artifact contains private records, password hashes, CV credential digests, and file contents. Keep it outside the web root.
+
+Set `APP_ENV=staging`, point the release at a fresh staging database, and run:
+
+```sh
+php artisan migrate --seed --seeder=PortfolioSnapshotSeeder --force
+```
+
+The snapshot copies all application rows with their identifiers and restores media and supporting evidence to the configured private disk. Login sessions, cache, remember-me tokens, and migration history are recreated by the target application as needed. A repeat of the same snapshot leaves the imported database untouched. An import into a database containing other application records is rejected to avoid overwriting work or attaching files to conflicting IDs.
+
+## Staging demo data
+
+Set `APP_ENV=staging` and point the release at the staging database. Deploy the bundled images under `public/images` and keep the local storage disk writable. To apply the schema and seed the demo workspace, run:
+
+```sh
+php artisan migrate --seed --force
+```
+
+Run `php artisan db:seed --force` to reseed an existing staging schema. The seeder adds the academic fixtures, full News articles, sample media, editorial submissions, testimonials, inbox messages, demo accounts, and restricted CV codes. It preserves existing account passwords and edited article bodies and backfills missing bodies on known demo articles. Newly created demo passwords and CV codes are printed once. Run the command from a private terminal. The seeder is available in local, staging, and testing environments.
+
+Attach an MP4 or WebM to a News draft through Media Library to show the video player on the public detail page after publishing.
 
 ### Contact form reCAPTCHA
 

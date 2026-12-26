@@ -172,3 +172,11 @@ Final visual review completed for desktop (1440px) and mobile (375px) after sett
 - Applied contact-style CAPTCHA verification to visitor testimonials, with a separate local arithmetic challenge and the existing production reCAPTCHA configuration. Verified successful and rejected submissions and one-use challenges in Laravel. Typecheck and build passed.
 
 - Added inline testimonial field validation for name, testimonial text, and CAPTCHA. Typecheck, production build, and focused Chromium validation and submission passed.
+
+- Expanded five sample News article bodies and added a video player to published article details when video is present. Added staging database seeding for the demo portfolio, accounts, workflow, media, testimonials, inbox, and CV credentials. Verified local MySQL reseeding, two standard Artisan seed runs on isolated staging SQLite, 18 PHP tests, frontend checks and build, and the focused News flow in installed Chrome. Video playback awaits an uploaded asset.
+
+- Exported the current local portfolio as an ignored private snapshot with all ten application tables and six referenced files. Standard migration and snapshot seeding passed on isolated staging SQLite. Verified every imported row and attachment against the snapshot after a second seed run.
+
+- QA audit in installed Chrome on isolated SQLite fixtures covered 25 public/login pages, 18 representative record details, 21 backend pages, and 18 draft forms at 1440, 375 and 320 px. All 246 renders completed without page-level horizontal overflow or uncaught JavaScript errors. All 19 existing browser tests, 18 PHP tests, and 6 frontend tests passed. Findings include global-only backend form validation, unmatched Contact length limits, Office/Address label mismatch, and missing CAPTCHA when staging has neither Google key.
+
+- Applied server-aligned character limits in Contact with live counters for subject and message. Typecheck, six frontend tests including Unicode limits, and production build passed.

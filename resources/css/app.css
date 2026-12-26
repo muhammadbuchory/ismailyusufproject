@@ -374,18 +374,19 @@ svg {
   position: relative;
   height: 100%;
 }
-.nav-dropdown summary {
+.nav-dropdown > summary {
   list-style: none;
-  display: flex;
   gap: 8px;
-  align-items: center;
   cursor: pointer;
   min-height: 44px;
+  padding-block: 3px 0;
+  color: inherit;
+  line-height: inherit;
 }
 .nav-dropdown > div {
   position: absolute;
   top: 100%;
-  left: -18px;
+  left: 0;
   min-width: 245px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -4438,4 +4439,11 @@ th {
 .clickable-card .publication-body > button {
   position: relative;
   z-index: 1;
+}
+
+.news-article-video {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+  border-radius: var(--radius);
 }
